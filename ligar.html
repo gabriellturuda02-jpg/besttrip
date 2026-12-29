@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ligar as contas da BestTrip</title><link rel="icon" href="foto/logo.png">
+<style>body{margin:0;font:17px/1.55 Figtree,system-ui,sans-serif;color:#12151c;background:#fff}main{max-width:680px;margin:auto;padding:28px 18px 80px}img{height:84px}h1{font-size:34px;line-height:1.1;margin:14px 0 8px}ol{padding-left:24px}li{margin:0 0 20px}.bt{display:inline-flex;align-items:center;min-height:48px;padding:6px 20px;border:0;border-radius:9px;background:#204da2;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;margin-top:8px}.bt.a{background:#ffd217;color:#12151c}.av{background:#fff3b8;border-radius:9px;padding:12px 16px}</style></head><body><main>
+<img src="foto/logo.png" alt="BestTrip"><h1>Ligar as contas e os avisos</h1><p>É uma vez só, no computador. Leva uns 5 minutos.</p>
+<p class="av">Use um Gmail só da agência. Os e-mails saem dele, as cotações ficam guardadas no Google Drive dele e é ele quem libera a equipe.</p>
+<ol><li><b>Copie o código.</b><br><button class="bt a" id="c">Copiar código</button></li>
+<li>Entre no Gmail da agência e abra o <b>Google Apps Script</b>.<br><a class="bt" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Abrir o Apps Script</a></li>
+<li>Apague tudo o que estiver na tela, <b>cole o código</b> e aperte <b>Ctrl+S</b>.</li>
+<li>No canto de cima, clique em <b>Implantar</b> e em <b>Nova implantação</b>. Na engrenagem, escolha <b>App da Web</b>.</li>
+<li>Em <b>Executar como</b>, deixe <b>Eu</b>. Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b>.</li>
+<li>Clique em <b>Autorizar acesso</b> e escolha o Gmail da agência. O Google vai avisar que o app não foi verificado, porque o código é seu e não de uma loja. Clique em <b>Avançado</b> e siga.</li>
+<li><b>Copie o endereço do App da Web</b> (termina com <b>/exec</b>) e mande para o Claude na conversa.</li></ol></main>
+<script>document.getElementById('c').onclick=async e=>{const b=e.target;try{const t=await(await fetch('servidor.txt?'+Date.now())).text();await navigator.clipboard.writeText(t);b.textContent='Código copiado'}catch{location.href='servidor.txt'}}</script></body></html>

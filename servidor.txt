@@ -1,0 +1,214 @@
+// BestTrip: contas, cotacoes na nuvem e avisos por e-mail.
+// Roda na conta do Google da agencia. O dono desta conta e quem libera as outras pessoas.
+const SITE='https://gabriellturuda02-jpg.github.io/besttrip/';
+const FUSO='America/Sao_Paulo';
+const H=36e5;
+
+function doGet(){ return ContentService.createTextOutput('BestTrip ligado'); }
+
+function doPost(e){
+  let r;
+  try{
+    const p=JSON.parse(e.postData.contents), f=Object.prototype.hasOwnProperty.call(ACOES,p.a)?ACOES[p.a]:null;
+    if(!f) r={ok:false,erro:'pedido'};
+    else{
+      const trava=f.le?null:LockService.getScriptLock();
+      if(trava) trava.waitLock(25000);
+      try{
+        const u=f.livre?null:quem(p.t);
+        if(!f.livre&&!u) r={ok:false,erro:'login'};
+        else if(f.dono&&!u.dono) r={ok:false,erro:'dono'};
+        else r=f.faz(p,u);
+      } finally { if(trava) trava.releaseLock(); }
+    }
+  }catch(x){ console.error(x); r={ok:false,erro:'falha'}; }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---- guardar ---- */
+const P=()=>PropertiesService.getScriptProperties();
+const le=k=>{ const s=P().getProperty(k); return s?JSON.parse(s):null; };
+const poe=(k,o)=>P().setProperty(k,JSON.stringify(o));
+const tira=k=>P().deleteProperty(k);
+const hex=b=>b.map(n=>('0'+(n&255).toString(16)).slice(-2)).join('');
+const sha=s=>hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(s)));
+const sorte=()=>sha(Utilities.getUuid()+Utilities.getUuid());
+const selo=(s,sal)=>hex(Utilities.computeHmacSha256Signature(String(s),sal));
+const mail=s=>{ s=String(s||'').trim().toLowerCase(); return s.length<=100&&/^[^\s@,<>"]+@[^\s@,<>"]+\.[^\s@,<>"]+$/.test(s)?s:''; };
+const donoE=()=>Session.getEffectiveUser().getEmail().toLowerCase();
+
+function pessoa(e){
+  if(!e) return null;
+  let u=le('u_'+e);
+  if(!u&&e===donoE()){ u={e:e,id:sorte().slice(0,12),nome:'',avisos:1,para:e}; poe('u_'+e,u); }
+  if(!u||u.fora) return null;
+  u.dono=e===donoE();
+  return u;
+}
+function salvaP(u){ const o=Object.assign({},u); delete o.dono; poe('u_'+u.e,o); }
+function quem(t){
+  if(!/^[0-9a-f]{64}$/.test(t||'')) return null;
+  const s=le('s_'+sha(t));
+  return s&&s.x>Date.now()?pessoa(s.e):null;
+}
+function sessao(u){
+  const t=sorte(); poe('s_'+sha(t),{e:u.e,x:Date.now()+60*24*H}); return t;
+}
+function fechaSessoes(e){ const T=P().getProperties(); Object.keys(T).forEach(k=>{ if(k.indexOf('s_')===0){ const s=JSON.parse(T[k]); if(s.e===e||s.x<Date.now()) tira(k); } }); }
+const eu=u=>({id:u.id,e:u.e,nome:u.nome||'',avisos:u.avisos?1:0,para:u.para||u.e,ag:u.ag||null,dono:!!u.dono});
+
+function pasta(){
+  const P0=P(); let id=P0.getProperty('pasta');
+  if(!id){ id=DriveApp.createFolder('BestTrip dados (não apagar)').getId(); P0.setProperty('pasta',id); }
+  return DriveApp.getFolderById(id);
+}
+const idOk=s=>/^[\w-]{1,60}$/.test(s||'');
+
+/* ---- o que o site pode pedir ---- */
+const ACOES={
+  codigo:{livre:1,faz:p=>{
+    const u=pessoa(mail(p.e)), ag=Date.now();
+    if(u){
+      const env=(u.env||[]).filter(t=>ag-t<24*H);
+      if(env.length<6&&(!env.length||ag-env[env.length-1]>45e3)){
+        const c=String(parseInt(sorte().slice(0,12),16)%1000000).padStart(6,'0');
+        u.cod=selo(c,u.id); u.codx=ag+H/2; u.codn=0; u.env=env.concat(ag); salvaP(u);
+        manda(u.e,'Seu código: '+c,'<p>Use este código para criar a sua senha na BestTrip:</p><p style="font-size:34px;font-weight:bold;letter-spacing:6px;margin:12px 0">'+c+'</p><p>Ele vale por 30 minutos. Se você não pediu, é só ignorar este e-mail.</p>');
+      }
+    }
+    return {ok:true};
+  }},
+  senha:{livre:1,faz:p=>{
+    const u=pessoa(mail(p.e)), ruim={ok:false,erro:'codigo'};
+    if(!u||!u.cod||u.codx<Date.now()||u.codn>=5||!/^[0-9a-f]{64}$/.test(p.s||'')) return ruim;
+    if(selo(String(p.c||'').trim(),u.id)!==u.cod){ u.codn++; salvaP(u); return ruim; }
+    u.sal=sorte(); u.sen=selo(p.s,u.sal); delete u.cod; delete u.codx; delete u.codn; delete u.env; u.err=0; delete u.pausa;
+    salvaP(u); fechaSessoes(u.e); ligaRelogio();
+    return {ok:true,t:sessao(u),eu:eu(u)};
+  }},
+  entra:{livre:1,faz:p=>{
+    const u=pessoa(mail(p.e)), ruim={ok:false,erro:'senha'};
+    if(!u||!u.sen) return ruim;
+    if(u.pausa>Date.now()) return {ok:false,erro:'pausa'};
+    if(selo(p.s,u.sal)!==u.sen){ u.err=(u.err||0)+1; if(u.err>=8){ u.err=0; u.pausa=Date.now()+H/4; } salvaP(u); return ruim; }
+    if(u.err){ u.err=0; salvaP(u); }
+    ligaRelogio();
+    return {ok:true,t:sessao(u),eu:eu(u)};
+  }},
+  sai:{faz:p=>{ tira('s_'+sha(p.t)); return {ok:true}; }},
+  indice:{le:1,faz:(p,u)=>{
+    const T=P().getProperties(), pre='t_'+u.id+'_', o={};
+    Object.keys(T).forEach(k=>{ if(k.indexOf(pre)===0) o[k.slice(pre.length)]=JSON.parse(T[k]).r; });
+    return {ok:true,v:o,eu:eu(u)};
+  }},
+  pega:{le:1,faz:(p,u)=>{
+    const o=[];
+    (p.ids||[]).slice(0,6).forEach(id=>{ if(!idOk(id)) return; const t=le('t_'+u.id+'_'+id); if(t) o.push({r:t.r,v:JSON.parse(DriveApp.getFileById(t.f).getBlob().getDataAsString('UTF-8'))}); });
+    return {ok:true,l:o};
+  }},
+  grava:{faz:(p,u)=>{
+    const v=p.v; if(!v||!idOk(v.id)||!idOk(p.r)) return {ok:false,erro:'pedido'};
+    const k='t_'+u.id+'_'+v.id, t=le(k), s=JSON.stringify(v);
+    if(s.length>9e6) return {ok:false,erro:'grande'};
+    if(t&&t.r===p.r) return {ok:true};
+    if(t&&(p.base||[]).indexOf(t.r)<0) return {ok:false,erro:'outra'};
+    let f=t&&t.f;
+    if(f) DriveApp.getFileById(f).setContent(s); else f=pasta().createFile(u.id+'_'+v.id+'.json',s,'application/json').getId();
+    poe(k,{f:f,r:p.r});
+    try{ checks(u,v.id,p.ck||[]); }catch(x){ console.error(x); }
+    return {ok:true};
+  }},
+  apaga:{faz:(p,u)=>{
+    if(!idOk(p.id)) return {ok:false,erro:'pedido'};
+    const k='t_'+u.id+'_'+p.id, t=le(k);
+    if(t){ try{ DriveApp.getFileById(t.f).setTrashed(true); }catch(x){ console.error(x); } tira(k); checks(u,p.id,[]); }
+    return {ok:true};
+  }},
+  perfil:{faz:(p,u)=>{
+    if(p.nome!==undefined) u.nome=String(p.nome).slice(0,60);
+    if(p.avisos!==undefined) u.avisos=p.avisos?1:0;
+    if(p.para!==undefined&&mail(p.para)) u.para=mail(p.para);
+    if(p.ag&&JSON.stringify(p.ag).length<4000) u.ag=p.ag;
+    salvaP(u); return {ok:true,eu:eu(u)};
+  }},
+  teste:{faz:(p,u)=>{
+    if(u.tst&&Date.now()-u.tst<6e4) return {ok:false,erro:'espera'};
+    u.tst=Date.now(); salvaP(u);
+    manda(u.para||u.e,'Avisos ligados','<p>Deu certo! Os avisos de check-in vão chegar neste e-mail.</p>'); return {ok:true};
+  }},
+  equipe:{le:1,dono:1,faz:()=>({ok:true,l:equipe()})},
+  chama:{dono:1,faz:p=>{
+    const e=mail(p.e); if(!e) return {ok:false,erro:'mail'};
+    const u=le('u_'+e)||{e:e,id:sorte().slice(0,12),avisos:1,para:e};
+    delete u.fora; if(p.nome) u.nome=String(p.nome).slice(0,60); poe('u_'+e,u);
+    manda(e,'Seu acesso à BestTrip','<p>Olá'+(u.nome?', '+x(u.nome):'')+'! O seu acesso ao sistema de cotações da BestTrip está liberado.</p><p><a href="'+SITE+'">Abrir a BestTrip</a></p><p>Toque em <b>Primeiro acesso</b>, escreva este mesmo e-mail e crie a sua senha.</p>');
+    return {ok:true,l:equipe()};
+  }},
+  tira:{dono:1,faz:(p,d)=>{
+    const e=mail(p.e), u=le('u_'+e); if(!u||e===d.e) return {ok:false,erro:'mail'};
+    u.fora=1; delete u.sen; delete u.sal; delete u.cod; poe('u_'+e,u); fechaSessoes(e);
+    return {ok:true,l:equipe()};
+  }}
+};
+function equipe(){ const T=P().getProperties(), d=donoE(); return Object.keys(T).filter(k=>k.indexOf('u_')===0).map(k=>JSON.parse(T[k])).filter(u=>!u.fora).map(u=>({e:u.e,nome:u.nome||'',on:u.sen?1:0,dono:u.e===d})); }
+
+/* ---- avisos de check-in ---- */
+function ligaRelogio(){
+  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='olha'))
+    ScriptApp.newTrigger('olha').timeBased().everyMinutes(30).create();
+}
+// troca os check-ins de uma viagem sem perder o que ja foi avisado
+function checks(u,id,itens){
+  const pre='c_'+u.id+'_'+id+'|', T=P().getProperties(), novos={};
+  itens.slice(0,60).forEach(i=>{
+    const k=pre+String(i.k).slice(0,40), a=T[k]?JSON.parse(T[k]):{};
+    novos[k]={tipo:i.tipo,ti:c(i.ti),su:c(i.su),quando:c(i.quando),cliente:c(i.cliente),pax:c(i.pax,300),loc:c(i.loc),abre:+i.abre,t:+i.t,ok:i.ok?1:0,em:+i.em||0,mail:mail(i.mail),site:/^https:/.test(i.site||'')?c(i.site,200):'',av0:a.av0,av1:a.av1,av2:a.av2,avf:a.avf};
+  });
+  Object.keys(T).forEach(k=>{ if(k.indexOf(pre)===0&&!novos[k]) tira(k); });
+  Object.keys(novos).forEach(k=>poe(k,novos[k]));
+  avisa(u,novos);
+}
+// roda sozinho de 30 em 30 minutos
+function olha(){
+  const trava=LockService.getScriptLock(); if(!trava.tryLock(20000)) return;
+  try{
+    const T=P().getProperties();
+    Object.keys(T).filter(k=>k.indexOf('u_')===0).forEach(k=>{
+      const u=JSON.parse(T[k]), pre='c_'+u.id+'_', L={}; if(u.fora) return;
+      Object.keys(T).forEach(c=>{ if(c.indexOf(pre)===0) L[c]=JSON.parse(T[c]); });
+      try{ avisa(u,L); }catch(x){ console.error(x); }
+    });
+  } finally { trava.releaseLock(); }
+}
+function avisa(u,L){
+  const ag=Date.now(), abriu=[], perto=[], urg=[], feitos=[], cli=[], mudou={};
+  Object.keys(L).forEach(k=>{
+    const i=L[k];
+    if(ag-i.t>48*H){ tira(k); return; }
+    if(i.ok){
+      if(!i.avf){ if(ag-i.em<24*H){ feitos.push(i); if(i.tipo==='voo'&&i.mail) cli.push(i); } i.avf=1; mudou[k]=i; }
+      return;
+    }
+    if(ag>=i.t) return;
+    if(i.tipo==='voo'&&i.t-ag<=6*H){ if(!i.av2){ urg.push(i); i.av0=i.av1=i.av2=1; mudou[k]=i; } }
+    else if(ag>=i.abre){ if(!i.av1){ abriu.push(i); i.av0=i.av1=1; mudou[k]=i; } }
+    else if(ag>=i.abre-24*H&&!i.av0){ perto.push(i); i.av0=1; mudou[k]=i; }
+  });
+  let h='', a='';
+  [[urg,'Faltam menos de 6 horas para o voo','URGENTE: '],[abriu,'Já pode fazer','Já pode fazer: '],[perto,'Falta menos de 1 dia para abrir','Está chegando: '],[feitos,'Feito','Feito: ']].forEach(g=>{
+    if(!g[0].length) return;
+    if(!a) a=g[2]+(g[0].length>1?g[0].length+' itens':g[0][0].cliente+', '+g[0][0].ti);
+    h+='<h2 style="font-size:20px;color:#204da2;margin:22px 0 8px">'+g[1]+'</h2>'+g[0].map(cartao).join('');
+  });
+  if(h&&u.avisos) manda(u.para||u.e,a,h+'<p><a href="'+SITE+'">Abrir a BestTrip</a></p>');
+  Object.keys(mudou).forEach(k=>poe(k,mudou[k]));
+  cli.forEach(i=>{ try{ manda(i.mail,'Seu check-in está feito','<p>Olá'+(i.cliente?', '+x(i.cliente):'')+'! O check-in do seu voo está feito.</p>'+cartao(i)+'<p>Qualquer dúvida, é só responder este e-mail.</p>',u.para||u.e); }catch(e){ console.error(e); } });
+}
+function c(s,n){ return String(s||'').replace(/\s+/g,' ').trim().slice(0,n||120); }
+function manda(para,assunto,h,volta){ MailApp.sendEmail(Object.assign({to:para,subject:assunto,name:'BestTrip',htmlBody:moldura(h)},volta?{replyTo:volta}:{})); }
+function x(s){ return String(s||'').replace(/[&<>"]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[q])); }
+function hora(t){ return Utilities.formatDate(new Date(t),FUSO,"dd/MM 'às' HH:mm"); }
+function cartao(i){
+  return '<div style="background:#eef2f9;border-left:6px solid #ffd217;border-radius:8px;padding:12px 16px;margin-bottom:10px"><b style="font-size:18px">'+x(i.ti)+'</b><br>'+x(i.su)+', '+x(i.quando)+'<br>'+x(i.cliente)+(i.pax?': '+x(i.pax):'')+(i.loc?'<br>'+(i.tipo==='voo'?'Localizador':'Reserva')+': <b>'+x(i.loc)+'</b>':'')+(!i.ok&&Date.now()<i.abre?'<br>'+(i.tipo==='voo'?'Abre':'Conferir')+' em '+hora(i.abre):'')+(!i.ok&&i.site?'<br><a href="'+x(i.site)+'">Abrir o site da companhia</a>':'')+'</div>';
+}
+function moldura(h){ return '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#12151c;max-width:560px"><div style="background:#204da2;color:#fff;font-size:24px;font-weight:bold;padding:14px 18px;border-bottom:5px solid #ffd217">BestTrip</div><div style="padding:6px 18px 18px">'+h+'</div></div>'; }
