@@ -77,13 +77,13 @@ dialog{border:0;border-radius:14px;padding:24px 20px;width:min(560px,calc(100% -
 <dialog id="dm" aria-label="Minha conta"></dialog>
 <dialog id="dag"><h2>Dados da agência</h2><form id="fag"><p>Saem no rodapé de toda cotação.</p><label>Nome<input class="cp" id="a-nome"></label><label>WhatsApp<input class="cp" id="a-whats" inputmode="tel" placeholder="(11) 90000-0000"></label><label>Instagram<input class="cp" id="a-insta" placeholder="@"></label><label>Endereço<input class="cp" id="a-ender"></label><label>CNPJ e Cadastur<input class="cp" id="a-doc"></label><button class="bt b">Salvar</button></form></dialog>
 <div id="to" role="status" hidden></div>
-<script src="fontes.js?v=1798571897"></script><script src="jspdf.js?v=1798571897"></script>
+<script src="fontes.js?v=1798581874"></script><script src="jspdf.js?v=1798581874"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),z2=n=>String(n).padStart(2,'0');
 const num=s=>{const n=parseFloat(String(s??'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:0},rs=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' ');
 const dm=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'',dma=d=>d?dm(d)+'/'+d.slice(0,4):'',hm=d=>d.slice(11,16),utc=d=>Date.UTC(+d.slice(0,4),d.slice(5,7)-1,+d.slice(8,10)),noites=(a,b)=>a&&b?Math.max(0,Math.round((utc(b)-utc(a))/864e5)):0,SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],dataLonga=d=>`${SEM[new Date(utc(d)).getUTCDay()]}, ${dma(d)}`,hoje=(m=0)=>{const d=new Date;d.setDate(d.getDate()+m);return `${d.getFullYear()}-${z2(d.getMonth()+1)}-${z2(d.getDate())}`};
 </script>
-<script src="guias.js?v=1798571897"></script><script src="pdf.js?v=1798571897"></script>
-<script src="nuvem.js?v=1798571897"></script>
-<script src="app.js?v=1798571897"></script>
+<script src="guias.js?v=1798581874"></script><script src="pdf.js?v=1798581874"></script>
+<script src="nuvem.js?v=1798581874"></script>
+<script src="app.js?v=1798581874"></script>
 </body></html>
