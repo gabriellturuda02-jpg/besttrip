@@ -6,7 +6,7 @@
 <li>Entre no Gmail da agência e abra o <b>Google Apps Script</b>.<br><a class="bt" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Abrir o Apps Script</a></li>
 <li>Apague tudo o que estiver na tela, <b>cole o código</b> e aperte <b>Ctrl+S</b>.</li>
 <li>No canto de cima, clique em <b>Implantar</b> e em <b>Nova implantação</b>. Na engrenagem, escolha <b>App da Web</b>.</li>
-<li>Em <b>Executar como</b>, deixe <b>Eu</b>. Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b>.</li>
+<li>Em <b>Executar como</b>, deixe <b>Eu</b>. Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b> (não a opção que fala em Conta do Google). Clique em <b>Implantar</b>.</li>
 <li>Clique em <b>Autorizar acesso</b> e escolha o Gmail da agência. O Google vai avisar que o app não foi verificado, porque o código é seu e não de uma loja. Clique em <b>Avançado</b> e siga.</li>
 <li><b>Copie o endereço do App da Web</b> (termina com <b>/exec</b>) e mande para o Claude na conversa.</li></ol></main>
 <script>document.getElementById('c').onclick=async e=>{const b=e.target;try{const t=await(await fetch('servidor.txt?'+Date.now())).text();await navigator.clipboard.writeText(t);b.textContent='Código copiado'}catch{location.href='servidor.txt'}}</script></body></html>
