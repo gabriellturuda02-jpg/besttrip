@@ -48,7 +48,7 @@ h2.sub{font-size:32px;margin:0;margin-right:auto}
 .ro{grid-column:1/-1;display:flex;margin-top:20px;position:relative}.ro button{flex:1;padding:30px 2px 0;font-weight:600;font-size:15px;color:#46505f;position:relative;line-height:1.2}.ro button:before{content:"";position:absolute;top:13px;left:0;right:0;border-top:3px dashed #9aa5b3}.ro button:first-child:before{left:50%}.ro button:last-child:before{right:50%}.ro button:after{content:"";position:absolute;top:7px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#fff;border:3px solid #9aa5b3}.ro .ft:before{border-top-style:solid;border-color:var(--az)}.ro .ft:after{background:var(--az);border-color:var(--az)}.ro [aria-current=step]{color:var(--az);font-weight:700}.ro [aria-current=step]:after{opacity:0}
 .ro svg{position:absolute;top:-6px;width:42px;height:42px;margin-left:-21px;fill:var(--az);left:calc((var(--p) + .5)*100%/7);transition:left .7s cubic-bezier(.4,0,.2,1);z-index:2;pointer-events:none}
 .pa{animation:pa .35s ease-out}@keyframes pa{from{opacity:0;transform:translateX(26px)}}.pa>h2{font-size:34px;margin-bottom:4px}.pa>p{color:var(--t2);margin-bottom:20px}
-details{background:var(--cl);border-radius:12px;padding:0 16px;margin:16px 0}summary{cursor:pointer;font-weight:700;color:var(--az);min-height:52px;display:flex;align-items:center}details[open]{padding-bottom:16px}details.ia{background:#fff3b8;margin:0 0 20px}
+details{background:var(--cl);border-radius:12px;padding:0 16px;margin:16px 0}summary{cursor:pointer;font-weight:700;color:var(--az);min-height:52px;display:flex;align-items:center}details[open]{padding-bottom:16px}.cod{background:#fff3b8;border-radius:12px;padding:16px;margin:0 0 20px}.cod p{margin:8px 0 0;font-size:16px}.cod textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}.codr{margin-top:12px;background:#fff;border-radius:10px;padding:14px 16px}.codr ul{margin:8px 0 0;padding-left:20px}.codr .bt{margin-top:12px}details.ia{background:#fff3b8;margin:0 0 20px}
 /* editor */
 .ed{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:34px;align-items:start}.pv{position:sticky;top:90px;max-height:calc(100dvh - 106px);overflow:auto;background:#d9dfe8;border-radius:12px;padding:14px;display:grid;gap:14px}.pv canvas{width:100%;display:block;background:#fff;box-shadow:0 2px 10px rgba(20,30,50,.25)}
 .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}.top h1{font-size:34px;flex:1 1 240px}.top small{color:var(--t2);font-size:14.500px;flex-basis:100%}
@@ -77,13 +77,13 @@ dialog{border:0;border-radius:14px;padding:24px 20px;width:min(560px,calc(100% -
 <dialog id="dm" aria-label="Minha conta"></dialog>
 <dialog id="dag"><h2>Dados da agência</h2><form id="fag"><p>Saem no rodapé de toda cotação.</p><label>Nome<input class="cp" id="a-nome"></label><label>WhatsApp<input class="cp" id="a-whats" inputmode="tel" placeholder="(11) 90000-0000"></label><label>Instagram<input class="cp" id="a-insta" placeholder="@"></label><label>Endereço<input class="cp" id="a-ender"></label><label>CNPJ e Cadastur<input class="cp" id="a-doc"></label><button class="bt b">Salvar</button></form></dialog>
 <div id="to" role="status" hidden></div>
-<script src="fontes.js?v=1798581874"></script><script src="jspdf.js?v=1798581874"></script>
+<script src="fontes.js?v=1798651837"></script><script src="jspdf.js?v=1798651837"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),z2=n=>String(n).padStart(2,'0');
 const num=s=>{const n=parseFloat(String(s??'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:0},rs=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' ');
 const dm=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'',dma=d=>d?dm(d)+'/'+d.slice(0,4):'',hm=d=>d.slice(11,16),utc=d=>Date.UTC(+d.slice(0,4),d.slice(5,7)-1,+d.slice(8,10)),noites=(a,b)=>a&&b?Math.max(0,Math.round((utc(b)-utc(a))/864e5)):0,SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],dataLonga=d=>`${SEM[new Date(utc(d)).getUTCDay()]}, ${dma(d)}`,hoje=(m=0)=>{const d=new Date;d.setDate(d.getDate()+m);return `${d.getFullYear()}-${z2(d.getMonth()+1)}-${z2(d.getDate())}`};
 </script>
-<script src="guias.js?v=1798581874"></script><script src="pdf.js?v=1798581874"></script>
-<script src="nuvem.js?v=1798581874"></script>
-<script src="app.js?v=1798581874"></script>
+<script src="guias.js?v=1798651837"></script><script src="pdf.js?v=1798651837"></script>
+<script src="nuvem.js?v=1798651837"></script>
+<script src="codigo.js?v=1798651837"></script><script src="app.js?v=1798651837"></script>
 </body></html>
